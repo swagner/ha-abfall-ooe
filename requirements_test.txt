@@ -1,1 +1,4 @@
-pytest-homeassistant-custom-component
+# Bump both versions together. The harness does not pin Home Assistant's own
+# dependencies, so without the constraints newer, incompatible ones get installed.
+-c https://raw.githubusercontent.com/home-assistant/core/2026.10.4/homeassistant/package_constraints.txt
+pytest-homeassistant-custom-component==0.13.375

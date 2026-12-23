@@ -24,7 +24,9 @@ wsl.exe -d Ubuntu --cd /mnt/e/dev/HA/abfall_ooe -- /home/simon/.venvs/abfall_ooe
 
 hassfest (Home Assistant's manifest/translation validator, also run in CI) uses a shallow HA core checkout at `~/.cache/ha-core-2026.10.1` in WSL. Run it from inside that checkout with the venv's `bin` on `PATH` (it needs `ruff`): `python -m script.hassfest --integration-path /mnt/e/dev/HA/abfall_ooe/custom_components/abfall_ooe`.
 
-CI (`.github/workflows/validate.yml`) runs the HACS action (with the `brands` check ignored), hassfest and pytest.
+CI (`.github/workflows/validate.yml`) runs the HACS action (with the `brands` check ignored), hassfest and pytest. GitHub disables the whole workflow, pushes included, after 60 days without repo activity because it has a `schedule` trigger; if no run starts, `gh workflow enable validate.yml`.
+
+`requirements_test.txt` pins the harness and the matching HA `package_constraints.txt`; bump both together.
 
 ## Release / HACS
 
