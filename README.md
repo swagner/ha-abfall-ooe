@@ -1,7 +1,7 @@
 # Abfall OÖ (Umweltprofis) for Home Assistant
 
 Custom integration that reads the pickup calendar
-("Wann wird mein Abfall abgeholt?") from [umweltprofis.at](https://www.umweltprofis.at/)
+("Wann wird mein Abfall abgeholt?") from [ooe-umweltverbaende.at](https://www.ooe-umweltverbaende.at/)
 for addresses in Upper Austria and exposes the next pickup date for every waste type.
 
 ## Installation
@@ -52,9 +52,9 @@ Requires Home Assistant 2025.8 or newer.
 ## Limitations
 
 - The site has no public API; this integration replays the website's form, so markup changes
-  on umweltprofis.at can break it.
+  on ooe-umweltverbaende.at can break it.
 - The statutory cities Linz, Wels and Steyr list streets but publish no pickup dates on
-  umweltprofis.at; setup aborts with a message for those addresses.
+  ooe-umweltverbaende.at; setup aborts with a message for those addresses.
 - Interval and address are stored by the site's internal IDs and by name; if the IDs change
   when the operator publishes new data, the integration falls back to the names.
 - Only the waste types the website lists for an address appear (e.g. some Linz-Land

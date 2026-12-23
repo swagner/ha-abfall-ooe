@@ -31,7 +31,6 @@ def mock_client():
     client.get_cities.return_value = {"93290": "Perg"}
     client.get_streets.return_value = {"5662262": "Aisthofen"}
     client.get_house_numbers.return_value = {"97941052": "1"}
-    client.get_intervals.return_value = {}
     client.get_calendar.return_value = CalendarData(PICKUPS, TYPE_INTERVALS)
 
     async def _get_pickups(location, interval, interval_title=None):

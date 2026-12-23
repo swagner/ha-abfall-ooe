@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import AbfallOoeClient, AbfallOoeError, Location
+from .api import AbfallOoeClient, AbfallOoeError, AbfallOoeLocationError, Location
 from .const import (
     CONF_CITY,
     CONF_DISTRICT,
@@ -28,6 +28,9 @@ type AbfallOoeConfigEntry = ConfigEntry[AbfallOoeCoordinator]
 def _find_by_name(choices: dict[str, str], name: str | None) -> str | None:
     if not name:
         return None
+    if len(choices) == 1 and "Alle" in choices.values():
+        # Municipalities with one schedule offer just "Alle" instead of a list.
+        return next(iter(choices))
     matches = [uid for uid, title in choices.items() if title.casefold() == name.casefold()]
     return matches[0] if len(matches) == 1 else None
 
@@ -75,19 +78,23 @@ class AbfallOoeCoordinator(DataUpdateCoordinator[list[Pickup]]):
 
     async def _async_update_data(self) -> list[Pickup]:
         try:
-            pickups = await self.client.get_pickups(
-                self.location, self.interval, self.interval_name
-            )
+            try:
+                pickups = await self._async_get_pickups()
+            except AbfallOoeLocationError:
+                if not await self._async_relocate():
+                    raise
+                return await self._async_get_pickups()
             if not pickups and await self._async_relocate():
-                pickups = await self.client.get_pickups(
-                    self.location, self.interval, self.interval_name
-                )
+                pickups = await self._async_get_pickups()
         except AbfallOoeError as err:
             raise UpdateFailed(str(err)) from err
         return pickups
 
+    async def _async_get_pickups(self) -> list[Pickup]:
+        return await self.client.get_pickups(self.location, self.interval, self.interval_name)
+
     async def _async_relocate(self) -> bool:
-        """Look the address up again by name if its IDs stopped returning data.
+        """Look the address up again by name if its IDs stopped working.
 
         The site's city/street/house-number IDs are database keys that may be
         regenerated when new data is imported; the names are stable.
@@ -113,7 +120,7 @@ class AbfallOoeCoordinator(DataUpdateCoordinator[list[Pickup]]):
         new_ids = {CONF_CITY: city, CONF_STREET: street, CONF_HOUSE_NUMBER: house_number}
         if all(data[key] == value for key, value in new_ids.items()):
             return False
-        LOGGER.info("Address IDs of %s changed on umweltprofis.at, updating", self.config_entry.title)
+        LOGGER.info("Address IDs of %s changed on the website, updating", self.config_entry.title)
         self.hass.config_entries.async_update_entry(
             self.config_entry, data={**data, **new_ids}, unique_id=house_number
         )

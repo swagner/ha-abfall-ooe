@@ -1,4 +1,4 @@
-"""Run the real client against umweltprofis.at and print the next dates.
+"""Run the real client against ooe-umweltverbaende.at and print the next dates.
 
 Usage (names are matched case-insensitively as substrings):
     python scripts/live_check.py "Perg" "Perg" "Aisthofen" "1" ["4-wöchentlich"]
@@ -40,7 +40,8 @@ async def main(district: str, city: str, street: str, number: str, interval: str
         c = pick(await client.get_cities(d), city, "city")
         s = pick(await client.get_streets(c), street, "street")
         h = pick(await client.get_house_numbers(s), number, "house number")
-        intervals = await client.get_intervals(s, h)
+        calendar = await client.get_calendar(Location(d, c, s, h))
+        intervals = {k: v for ch in calendar.type_intervals.values() for k, v in ch.items()}
         print("intervals:", intervals)
         i = pick(intervals, interval, "interval") if interval and intervals else None
 

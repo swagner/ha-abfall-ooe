@@ -1,13 +1,14 @@
-"""Async client for the umweltprofis.at pickup calendar.
+"""Async client for the ooe-umweltverbaende.at pickup calendar.
 
 The site is a TYPO3/Extbase app without a public API. The flow is:
 
 1. GET the calendar page -> session cookie, hidden form tokens and the
-   ``ajax*Url`` lookup endpoints (signed with a cHash; the ``###REPLACE###``
-   placeholder may be substituted without invalidating it).
-2. Lookups return JSON lists of ``{"uid": ..., "title": ...}``.
+   ``ajax*Url`` lookup endpoints (signed with a cHash).
+2. Lookups take the parent ID as POST field and return JSON lists of
+   ``{"uid": ..., "title": ...}``.
 3. POST the chosen location to the form action; the location is stored in
-   the session (``fe_typo_user`` cookie).
+   the session (``fe_typo_user`` cookie). Unknown IDs are answered with
+   HTTP 400.
 4. GET the calendar page again -> the pickup table is rendered server side.
 """
 
@@ -20,8 +21,6 @@ from urllib.parse import urljoin
 import aiohttp
 
 from .parser import (
-    PLACEHOLDER,
-    PLACEHOLDER2,
     Pickup,
     filter_pickups,
     parse_ajax_urls,
@@ -32,7 +31,7 @@ from .parser import (
     parse_type_intervals,
 )
 
-BASE_URL = "https://www.umweltprofis.at"
+BASE_URL = "https://www.ooe-umweltverbaende.at"
 CALENDAR_PAGE = f"{BASE_URL}/linz-land/module/wann-wird-mein-abfall-abgeholt.html"
 FORM_PREFIX = "tx_ecxumweltprofis_pi2"
 TIMEOUT = aiohttp.ClientTimeout(total=30)
@@ -45,6 +44,10 @@ class AbfallOoeError(Exception):
 
 class AbfallOoeConnectionError(AbfallOoeError):
     """The site could not be reached or answered with an error."""
+
+
+class AbfallOoeLocationError(AbfallOoeError):
+    """The site rejected the address, i.e. its IDs are no longer valid."""
 
 
 class AbfallOoeParseError(AbfallOoeError):
@@ -70,7 +73,7 @@ class CalendarData:
 
 
 class AbfallOoeClient:
-    """Talks to umweltprofis.at.
+    """Talks to ooe-umweltverbaende.at.
 
     The session must have its own cookie jar: the selected location lives in
     the server-side session, so it must not be shared with other users of the
@@ -80,30 +83,34 @@ class AbfallOoeClient:
     def __init__(self, session: aiohttp.ClientSession) -> None:
         self._session = session
         self._page: str | None = None
+        self._page_url = CALENDAR_PAGE
 
     async def _request(self, method: str, url: str, **kwargs) -> str:
+        return (await self._request_with_url(method, url, **kwargs))[0]
+
+    async def _request_with_url(self, method: str, url: str, **kwargs) -> tuple[str, str]:
+        """Return the body and the final URL after redirects."""
         try:
             async with self._session.request(
                 method, url, headers=HEADERS, timeout=TIMEOUT, **kwargs
             ) as resp:
                 resp.raise_for_status()
-                return await resp.text()
+                return await resp.text(), str(resp.url)
         except (aiohttp.ClientError, TimeoutError) as err:
             raise AbfallOoeConnectionError(f"{method} {url} failed: {err}") from err
 
     async def _load_page(self, force: bool = False) -> str:
         if self._page is None or force:
-            self._page = await self._request("GET", CALENDAR_PAGE)
+            # Remember where we ended up: if the site moves to another domain, a
+            # form POST to the old one would lose its body in the redirect.
+            self._page, self._page_url = await self._request_with_url("GET", CALENDAR_PAGE)
         return self._page
 
-    async def _lookup(self, name: str, value: str, value2: str | None = None) -> dict[str, str]:
+    async def _lookup(self, name: str, field: str, value: str) -> dict[str, str]:
         urls = parse_ajax_urls(await self._load_page())
         if name not in urls:
             raise AbfallOoeParseError(f"Lookup endpoint {name} not found on page")
-        url = urls[name].replace(PLACEHOLDER, str(value))
-        if value2 is not None:
-            url = url.replace(PLACEHOLDER2, str(value2))
-        body = await self._request("GET", url)
+        body = await self._request("POST", urls[name], data={f"{FORM_PREFIX}[{field}]": value})
         try:
             items = json.loads(body)
         except ValueError as err:
@@ -121,16 +128,13 @@ class AbfallOoeClient:
         return districts
 
     async def get_cities(self, district: str) -> dict[str, str]:
-        return await self._lookup("ajaxCityUrl", district)
+        return await self._lookup("ajaxCityUrl", "district", district)
 
     async def get_streets(self, city: str) -> dict[str, str]:
-        return await self._lookup("ajaxStreetUrl", city)
+        return await self._lookup("ajaxStreetUrl", "city", city)
 
     async def get_house_numbers(self, street: str) -> dict[str, str]:
-        return await self._lookup("ajaxHouseNumberUrl", street)
-
-    async def get_intervals(self, street: str, house_number: str) -> dict[str, str]:
-        return await self._lookup("ajaxIntervalUrl", house_number, street)
+        return await self._lookup("ajaxHouseNumberUrl", "street", street)
 
     async def get_calendar(self, location: Location) -> CalendarData:
         """Select the location in the session and return its pickups."""
@@ -148,9 +152,15 @@ class AbfallOoeClient:
                 f"{FORM_PREFIX}[location][houseNumber]": location.house_number,
             }
         )
-        body = await self._request("POST", urljoin(BASE_URL, form.action), data=data)
+        try:
+            body = await self._request("POST", urljoin(self._page_url, form.action), data=data)
+        except AbfallOoeConnectionError as err:
+            cause = err.__cause__
+            if isinstance(cause, aiohttp.ClientResponseError) and cause.status == 400:
+                raise AbfallOoeLocationError("The site rejected the address IDs") from err
+            raise
 
-        calendar_url = parse_redirect(body) or CALENDAR_PAGE
+        calendar_url = parse_redirect(body) or self._page_url
         page = await self._request("GET", calendar_url)
         return CalendarData(
             pickups=parse_pickups(page),

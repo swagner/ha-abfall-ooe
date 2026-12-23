@@ -1,4 +1,4 @@
-"""The Abfall OÖ integration: waste pickup dates from umweltprofis.at."""
+"""The Abfall OÖ integration: waste pickup dates from ooe-umweltverbaende.at."""
 
 from __future__ import annotations
 

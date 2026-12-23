@@ -29,12 +29,12 @@
     },
     "abort": {
       "already_configured": "This address is already configured.",
-      "cannot_connect": "Could not reach umweltprofis.at or could not read its response.",
-      "no_districts": "No districts found on umweltprofis.at.",
+      "cannot_connect": "Could not reach ooe-umweltverbaende.at or could not read its response.",
+      "no_districts": "No districts found on ooe-umweltverbaende.at.",
       "no_cities": "No municipalities found for this district.",
       "no_streets": "No streets found for this municipality.",
       "no_house_numbers": "No house numbers found for this street.",
-      "no_pickups": "umweltprofis.at has no pickup dates for {street} {house_number}, {city}. Some statutory cities (e.g. Linz, Wels, Steyr) publish their calendars elsewhere."
+      "no_pickups": "ooe-umweltverbaende.at has no pickup dates for {street} {house_number}, {city}. Some statutory cities (e.g. Linz, Wels, Steyr) publish their calendars elsewhere."
     }
   },
   "options": {

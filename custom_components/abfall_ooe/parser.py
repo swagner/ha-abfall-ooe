@@ -1,4 +1,4 @@
-"""HTML/JSON parsing for umweltprofis.at.
+"""HTML/JSON parsing for ooe-umweltverbaende.at (formerly umweltprofis.at).
 
 Kept free of Home Assistant and aiohttp imports so it can be unit tested
 with plain pytest.
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 # The page embeds the lookup endpoints as JS variables, e.g.
-#   var ajaxCityUrl = 'https://...district%5D=%23%23%23REPLACE%23%23%23&cHash=...';
+#   var ajaxCityUrl = 'https://...action%5D=ajaxGetCities&...&cHash=...';
 _AJAX_URL_RE = re.compile(r"var (ajax\w+Url) = '([^']+)'")
 _FORM_ACTION_RE = re.compile(r'id="choose-location-form"[^>]*action="([^"]+)"')
 _HIDDEN_INPUT_RE = re.compile(r'<input type="hidden" name="([^"]+)" value="([^"]*)"')
@@ -25,9 +25,6 @@ _ROW2_RE = re.compile(r'data-value="([^"]*)" id="row2-(\d+)"')
 _ROW3_RE = re.compile(r'data-value="([^"]*)" id="row3-(\d+)"')
 _WASTE_TYPE_CLASS_RE = re.compile(r"\bwaste-type-(t\d+)\b")
 _INTERVAL_CLASS_RE = re.compile(r"\binterval-type-(o\d+)\b")
-
-PLACEHOLDER = "%23%23%23REPLACE%23%23%23"
-PLACEHOLDER2 = "%23%23%23REPLACE2%23%23%23"
 
 
 @dataclass(frozen=True)

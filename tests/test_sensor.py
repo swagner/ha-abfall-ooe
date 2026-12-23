@@ -11,6 +11,7 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
+from custom_components.abfall_ooe.api import AbfallOoeLocationError
 from custom_components.abfall_ooe.const import CONF_INTERVAL, DOMAIN
 
 
@@ -85,14 +86,17 @@ async def test_unload(hass: HomeAssistant, entry) -> None:
     await hass.async_block_till_done()
 
 
-async def test_relocate_when_ids_change(hass: HomeAssistant, mock_client) -> None:
-    """If the stored IDs return nothing, the address is looked up again by name."""
+@pytest.mark.parametrize("rejected", [False, True])
+async def test_relocate_when_ids_change(hass: HomeAssistant, mock_client, rejected) -> None:
+    """If the stored IDs are rejected or return nothing, look the address up by name."""
     from custom_components.abfall_ooe.parser import filter_pickups
 
     from .conftest import PICKUPS, TYPE_INTERVALS
 
     async def _get_pickups(location, interval, interval_title=None):
         if location.house_number != "new-house":
+            if rejected:
+                raise AbfallOoeLocationError("HTTP 400")
             return []
         return filter_pickups(PICKUPS, TYPE_INTERVALS, interval, interval_title)
 

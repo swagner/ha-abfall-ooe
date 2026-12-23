@@ -151,9 +151,6 @@ class AbfallOoeConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         try:
             calendar = await self.client.get_calendar(location)
-            intervals = await self.client.get_intervals(
-                self._data[CONF_STREET], self._data[CONF_HOUSE_NUMBER]
-            )
         except AbfallOoeError as err:
             LOGGER.warning("Fetching the calendar failed: %s", err)
             return self.async_abort(reason="cannot_connect")
@@ -162,11 +159,11 @@ class AbfallOoeConfigFlow(ConfigFlow, domain=DOMAIN):
                 reason="no_pickups", description_placeholders=self._placeholders()
             )
 
-        # The calendar's per-type dropdowns are authoritative; the interval
-        # lookup only fills in titles if a type dropdown lacks one.
-        for choices in calendar.type_intervals.values():
-            for interval_id, title in choices.items():
-                intervals.setdefault(interval_id, title)
+        intervals = {
+            interval_id: title
+            for choices in calendar.type_intervals.values()
+            for interval_id, title in choices.items()
+        }
         self._intervals = intervals
         if not intervals:
             return self._create_entry(None)
