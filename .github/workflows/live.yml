@@ -1,0 +1,30 @@
+name: Live check
+
+# Fetches a sample address from the real website, so that a changed website is
+# noticed. Separate from "Validate": an outage there must not fail pushes.
+on:
+  schedule:
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install aiohttp
+      - name: Fetch pickup dates
+        run: |
+          for attempt in 1 2 3; do
+            timeout 120 python scripts/live_check.py Perg Perg Aisthofen 1 "4-wöchentlich" && exit 0
+            echo "::warning::Attempt $attempt failed"
+            [ "$attempt" -lt 3 ] && sleep 120
+          done
+          exit 1

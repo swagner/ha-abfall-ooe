@@ -72,10 +72,14 @@ Tests use `pytest-homeassistant-custom-component` (Linux/macOS/WSL only):
 
 ```bash
 pip install -r requirements_test.txt
+# Again with the constraints of the Home Assistant version that was just installed
+pip install -r requirements_test.txt -c "$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/homeassistant/package_constraints.txt"
 pytest
 ```
 
-`scripts/live_check.py` queries the real website without Home Assistant.
+`scripts/live_check.py` queries the real website without Home Assistant. CI runs it every Monday
+(`live.yml`) to notice when the website changes. Dependabot proposes updates of the GitHub Actions
+and the test harness once a month.
 
 ## Releasing
 

@@ -31,4 +31,8 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r requirements_test.txt
+      - name: Apply Home Assistant's dependency constraints
+        run: >
+          pip install -r requirements_test.txt
+          -c "$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/homeassistant/package_constraints.txt"
       - run: pytest -q

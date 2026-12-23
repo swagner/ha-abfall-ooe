@@ -14,7 +14,7 @@ wsl.exe -d Ubuntu --cd /mnt/e/dev/HA/abfall_ooe -- /home/simon/.venvs/abfall_ooe
 wsl.exe -d Ubuntu --cd /mnt/e/dev/HA/abfall_ooe -- /home/simon/.venvs/abfall_ooe/bin/python -m pytest -q -p no:cacheprovider tests/test_sensor.py::test_calendar
 ```
 
-Call `wsl.exe` from PowerShell, not Git Bash: Git Bash rewrites `/mnt/...` paths and expands `$VARS` before WSL sees them. Use the absolute `/home/simon/...` path: PowerShell expands `~` to the Windows profile. To recreate the venv: `uv venv ~/.venvs/abfall_ooe --python 3.14 && uv pip install --python ~/.venvs/abfall_ooe/bin/python -r requirements_test.txt`.
+Call `wsl.exe` from PowerShell, not Git Bash: Git Bash rewrites `/mnt/...` paths and expands `$VARS` before WSL sees them. Use the absolute `/home/simon/...` path: PowerShell expands `~` to the Windows profile. To recreate the venv: `uv venv ~/.venvs/abfall_ooe --python 3.14 && uv pip install --python ~/.venvs/abfall_ooe/bin/python -r requirements_test.txt`, then repeat the install with `-c ~/.venvs/abfall_ooe/lib/python3.14/site-packages/homeassistant/package_constraints.txt`.
 
 Live check against the real website (no Home Assistant needed; arguments are substring matches on the dropdown labels):
 
@@ -26,7 +26,9 @@ hassfest (Home Assistant's manifest/translation validator, also run in CI) uses 
 
 CI (`.github/workflows/validate.yml`) runs the HACS action (with the `brands` check ignored), hassfest and pytest. GitHub disables the whole workflow, pushes included, after 60 days without repo activity because it has a `schedule` trigger; if no run starts, `gh workflow enable validate.yml`.
 
-`requirements_test.txt` pins the harness and the matching HA `package_constraints.txt`; bump both together.
+`.github/workflows/live.yml` runs `scripts/live_check.py` against the real website every Monday; it fails if a sample address (Perg) has no upcoming dates. It has a `schedule` trigger too, so the same 60-day rule applies.
+
+`requirements_test.txt` pins only the harness, which pins the HA version. The harness doesn't pin HA's own dependencies, so CI installs a second time with the `package_constraints.txt` shipped in the installed `homeassistant` package. Dependabot (`.github/dependabot.yml`) opens grouped monthly PRs for the harness and the GitHub Actions.
 
 ## Release / HACS
 

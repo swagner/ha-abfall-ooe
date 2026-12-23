@@ -2,6 +2,8 @@
 
 Usage (names are matched case-insensitively as substrings):
     python scripts/live_check.py "Perg" "Perg" "Aisthofen" "1" ["4-wöchentlich"]
+
+Exits with an error if there are no upcoming dates; the weekly CI run relies on that.
 """
 
 from __future__ import annotations
@@ -44,7 +46,7 @@ async def main(district: str, city: str, street: str, number: str, interval: str
         calendar = await client.get_calendar(Location(d, c, s, h))
         intervals = {k: v for ch in calendar.type_intervals.values() for k, v in ch.items()}
         print("intervals:", intervals)
-        i = pick(intervals, interval, "interval") if interval and intervals else None
+        i = pick(intervals, interval, "interval") if interval else None
 
         pickups = filter_pickups(calendar.pickups, calendar.type_intervals, i)
         print(f"{len(pickups)} pickups, {pickups[0].date if pickups else '-'} .. "
@@ -56,6 +58,8 @@ async def main(district: str, city: str, street: str, number: str, interval: str
                 nxt.setdefault(p.waste_type, []).append(p.date)
         for name, dates in nxt.items():
             print(f"  {name:<20} next {dates[0]}  then {[d.isoformat() for d in dates[1:4]]}")
+        if not nxt:
+            sys.exit("No upcoming pickup dates")
 
 
 if __name__ == "__main__":
