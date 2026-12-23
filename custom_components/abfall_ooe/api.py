@@ -15,14 +15,15 @@ The site is a TYPO3/Extbase app without a public API. The flow is:
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import date
+from typing import Any
 from urllib.parse import urljoin
 
 import aiohttp
 
 from .parser import (
     Pickup,
-    filter_pickups,
     parse_ajax_urls,
     parse_districts,
     parse_location_form,
@@ -71,6 +72,22 @@ class CalendarData:
     pickups: list[Pickup]
     type_intervals: dict[str, dict[str, str]]
 
+    def as_dict(self) -> dict[str, Any]:
+        """JSON-serializable form for the local cache."""
+        return {
+            "pickups": [{**asdict(p), "date": p.date.isoformat()} for p in self.pickups],
+            "type_intervals": self.type_intervals,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> CalendarData:
+        return cls(
+            pickups=[
+                Pickup(**{**p, "date": date.fromisoformat(p["date"])}) for p in data["pickups"]
+            ],
+            type_intervals=data["type_intervals"],
+        )
+
 
 class AbfallOoeClient:
     """Talks to ooe-umweltverbaende.at.
@@ -112,14 +129,13 @@ class AbfallOoeClient:
             raise AbfallOoeParseError(f"Lookup endpoint {name} not found on page")
         body = await self._request("POST", urls[name], data={f"{FORM_PREFIX}[{field}]": value})
         try:
-            items = json.loads(body)
-        except ValueError as err:
-            raise AbfallOoeParseError(f"{name} did not return JSON") from err
-        return {
-            str(item["uid"]): str(item["title"]).strip()
-            for item in items
-            if str(item.get("title", "")).strip()
-        }
+            return {
+                str(item["uid"]): str(item["title"]).strip()
+                for item in json.loads(body)
+                if str(item.get("title", "")).strip()
+            }
+        except (AttributeError, KeyError, TypeError, ValueError) as err:
+            raise AbfallOoeParseError(f"{name} returned unexpected data") from err
 
     async def get_districts(self) -> dict[str, str]:
         districts = parse_districts(await self._load_page())
@@ -165,13 +181,4 @@ class AbfallOoeClient:
         return CalendarData(
             pickups=parse_pickups(page),
             type_intervals=parse_type_intervals(page),
-        )
-
-    async def get_pickups(
-        self, location: Location, interval: str | None, interval_title: str | None = None
-    ) -> list[Pickup]:
-        """Pickups for the location, reduced to the chosen interval."""
-        calendar = await self.get_calendar(location)
-        return filter_pickups(
-            calendar.pickups, calendar.type_intervals, interval, interval_title
         )

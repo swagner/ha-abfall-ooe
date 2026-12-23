@@ -32,13 +32,6 @@ def mock_client():
     client.get_streets.return_value = {"5662262": "Aisthofen"}
     client.get_house_numbers.return_value = {"97941052": "1"}
     client.get_calendar.return_value = CalendarData(PICKUPS, TYPE_INTERVALS)
-
-    async def _get_pickups(location, interval, interval_title=None):
-        from custom_components.abfall_ooe.parser import filter_pickups
-
-        return filter_pickups(PICKUPS, TYPE_INTERVALS, interval, interval_title)
-
-    client.get_pickups.side_effect = _get_pickups
     with (
         patch("custom_components.abfall_ooe.create_client", return_value=client),
         patch("custom_components.abfall_ooe.config_flow.create_client", return_value=client),

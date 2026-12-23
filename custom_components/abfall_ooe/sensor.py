@@ -66,7 +66,9 @@ class WasteTypeSensor(AbfallOoeEntity, SensorEntity):
 
     def _upcoming(self) -> tuple[date, list[Pickup]]:
         today = dt_util.now().date()
-        return today, self.coordinator.upcoming(today, self.waste_type_id)
+        return today, self.coordinator.upcoming(
+            self.coordinator.first_day(), self.waste_type_id
+        )
 
     @property
     def native_value(self) -> date | None:
@@ -94,7 +96,7 @@ class NextPickupSensor(AbfallOoeEntity, SensorEntity):
 
     def _next_day(self) -> tuple[date, list[Pickup]]:
         today = dt_util.now().date()
-        upcoming = self.coordinator.upcoming(today)
+        upcoming = self.coordinator.upcoming(self.coordinator.first_day())
         if not upcoming:
             return today, []
         return today, [p for p in upcoming if p.date == upcoming[0].date]
@@ -110,4 +112,5 @@ class NextPickupSensor(AbfallOoeEntity, SensorEntity):
         return {
             "days_until": (pickups[0].date - today).days if pickups else None,
             "waste_types": [p.waste_type for p in pickups],
+            "last_fetched": self.coordinator.last_success,
         }

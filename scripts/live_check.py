@@ -22,6 +22,7 @@ _pkg = types.ModuleType("abfall_ooe")
 _pkg.__path__ = [str(Path(sys.path[0]) / "abfall_ooe")]
 sys.modules["abfall_ooe"] = _pkg
 from abfall_ooe.api import AbfallOoeClient, Location  # noqa: E402
+from abfall_ooe.parser import filter_pickups  # noqa: E402
 
 
 def pick(choices: dict[str, str], query: str, what: str) -> str:
@@ -45,7 +46,7 @@ async def main(district: str, city: str, street: str, number: str, interval: str
         print("intervals:", intervals)
         i = pick(intervals, interval, "interval") if interval and intervals else None
 
-        pickups = await client.get_pickups(Location(d, c, s, h), i)
+        pickups = filter_pickups(calendar.pickups, calendar.type_intervals, i)
         print(f"{len(pickups)} pickups, {pickups[0].date if pickups else '-'} .. "
               f"{pickups[-1].date if pickups else '-'}")
         today = date.today()

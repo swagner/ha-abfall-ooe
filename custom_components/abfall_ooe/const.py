@@ -18,7 +18,17 @@ NAME_SUFFIX = "_name"
 # {interval_id: title} offered for this address, kept for the options flow.
 CONF_INTERVALS = "intervals"
 
+# "HH:MM:SS": from this time on, today's pickup counts as done.
+CONF_SWITCH_TIME = "switch_time"
+DEFAULT_SWITCH_TIME = "00:00:00"
+
 UPDATE_INTERVAL = timedelta(hours=12)
+# Used instead while the website fails and cached dates are shown.
+RETRY_INTERVAL = timedelta(hours=3)
+# Raise a repair issue once the cached dates are older than this.
+STALE_AFTER = timedelta(days=3)
+STORAGE_VERSION = 1
+ISSUE_STALE = "stale_data"
 UPCOMING_COUNT = 5
 
 ICONS = {

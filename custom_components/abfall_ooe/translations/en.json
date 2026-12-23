@@ -40,12 +40,21 @@
   "options": {
     "step": {
       "init": {
-        "title": "Pickup interval",
-        "data": { "interval": "Pickup interval" }
+        "title": "Settings",
+        "data": {
+          "interval": "Pickup interval",
+          "switch_time": "Switch to the next pickup at"
+        },
+        "data_description": {
+          "switch_time": "On pickup day, the sensors show the following date from this time on. 00:00 keeps today's pickup until midnight. The calendar is not affected."
+        }
       }
-    },
-    "abort": {
-      "no_intervals": "This address has no selectable pickup intervals."
+    }
+  },
+  "issues": {
+    "stale_data": {
+      "title": "Pickup dates for {address} are outdated",
+      "description": "The pickup dates for {address} could not be refreshed from ooe-umweltverbaende.at since {last_success}. The saved dates are still shown, but may no longer be correct.\n\nThis usually means the website is down or has changed. Check the log and whether an update of this integration is available."
     }
   },
   "entity": {

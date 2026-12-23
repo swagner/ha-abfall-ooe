@@ -36,10 +36,16 @@ Per address (grouped as one device):
 | Entity | State | Attributes |
 |---|---|---|
 | `sensor.<address>_<waste type>` (one per type, e.g. Restabfall, Bioabfall, Gelber Sack, Altpapier) | next pickup date | `days_until`, `upcoming` (next 5 dates), `interval` |
-| `sensor.<address>_next_pickup` | next pickup date of any type | `days_until`, `waste_types` collected that day |
+| `sensor.<address>_next_pickup` | next pickup date of any type | `days_until`, `waste_types` collected that day, `last_fetched` |
 | `calendar.<address>` | all pickups as all-day events | |
 
-Data is refreshed every 12 hours; the "next" values roll over at midnight.
+Data is refreshed every 12 hours. By default the "next" values roll over at midnight. Under
+*Configure* you can set an earlier time (e.g. 12:00), after which the sensors already show the
+following date on pickup day. The calendar always keeps today's pickup.
+
+**If the website fails:** the last fetched dates are saved locally and stay available, also after
+a restart. `last_fetched` shows how old they are, and after 3 days without a successful refresh
+Home Assistant shows a notice under *Settings → Repairs*.
 
 Example template for a reminder automation:
 

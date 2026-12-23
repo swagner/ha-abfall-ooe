@@ -40,12 +40,21 @@
   "options": {
     "step": {
       "init": {
-        "title": "Abfuhrintervall",
-        "data": { "interval": "Abfuhrintervall" }
+        "title": "Einstellungen",
+        "data": {
+          "interval": "Abfuhrintervall",
+          "switch_time": "Auf nächsten Termin umschalten um"
+        },
+        "data_description": {
+          "switch_time": "Am Abholtag zeigen die Sensoren ab dieser Uhrzeit den nächsten Termin. Bei 00:00 bleibt der heutige Termin bis Mitternacht stehen. Der Kalender ist davon nicht betroffen."
+        }
       }
-    },
-    "abort": {
-      "no_intervals": "Für diese Adresse gibt es keine wählbaren Abfuhrintervalle."
+    }
+  },
+  "issues": {
+    "stale_data": {
+      "title": "Abfuhrtermine für {address} sind veraltet",
+      "description": "Die Abfuhrtermine für {address} konnten seit {last_success} nicht mehr von ooe-umweltverbaende.at aktualisiert werden. Die gespeicherten Termine werden weiter angezeigt, stimmen aber eventuell nicht mehr.\n\nMeist ist die Website nicht erreichbar oder wurde geändert. Prüfe das Protokoll und ob es ein Update für diese Integration gibt."
     }
   },
   "entity": {

@@ -17,6 +17,7 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TimeSelector,
 )
 
 from . import create_client
@@ -28,6 +29,8 @@ from .const import (
     CONF_INTERVAL,
     CONF_INTERVALS,
     CONF_STREET,
+    CONF_SWITCH_TIME,
+    DEFAULT_SWITCH_TIME,
     DOMAIN,
     LOGGER,
     NAME_SUFFIX,
@@ -195,24 +198,27 @@ class AbfallOoeConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class AbfallOoeOptionsFlow(OptionsFlowWithReload):
-    """Change the pickup interval of an existing address."""
+    """Change the pickup interval and the switch time of an existing address."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         intervals: dict[str, str] = self.config_entry.data.get(CONF_INTERVALS) or {}
-        if not intervals:
-            return self.async_abort(reason="no_intervals")
-        if user_input is not None and user_input.get(CONF_INTERVAL) in intervals:
-            interval = user_input[CONF_INTERVAL]
-            return self.async_create_entry(
-                data={CONF_INTERVAL: interval, CONF_INTERVAL + NAME_SUFFIX: intervals[interval]}
-            )
+        if user_input is not None:
+            options = dict(user_input)
+            if CONF_INTERVAL in options:
+                options[CONF_INTERVAL + NAME_SUFFIX] = intervals[options[CONF_INTERVAL]]
+            return self.async_create_entry(data=options)
 
-        current = self.config_entry.options.get(
-            CONF_INTERVAL, self.config_entry.data.get(CONF_INTERVAL)
-        )
+        schema = _select_schema(CONF_INTERVAL, intervals) if intervals else vol.Schema({})
+        current = {
+            CONF_INTERVAL: self.config_entry.data.get(CONF_INTERVAL),
+            **self.config_entry.options,
+        }
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                _select_schema(CONF_INTERVAL, intervals), {CONF_INTERVAL: current}
+                schema.extend(
+                    {vol.Required(CONF_SWITCH_TIME, default=DEFAULT_SWITCH_TIME): TimeSelector()}
+                ),
+                current,
             ),
         )

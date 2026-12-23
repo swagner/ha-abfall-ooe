@@ -11,7 +11,7 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.abfall_ooe.api import AbfallOoeLocationError
+from custom_components.abfall_ooe.api import AbfallOoeLocationError, CalendarData
 from custom_components.abfall_ooe.const import CONF_INTERVAL, DOMAIN
 
 
@@ -89,18 +89,16 @@ async def test_unload(hass: HomeAssistant, entry) -> None:
 @pytest.mark.parametrize("rejected", [False, True])
 async def test_relocate_when_ids_change(hass: HomeAssistant, mock_client, rejected) -> None:
     """If the stored IDs are rejected or return nothing, look the address up by name."""
-    from custom_components.abfall_ooe.parser import filter_pickups
-
     from .conftest import PICKUPS, TYPE_INTERVALS
 
-    async def _get_pickups(location, interval, interval_title=None):
+    async def _get_calendar(location):
         if location.house_number != "new-house":
             if rejected:
                 raise AbfallOoeLocationError("HTTP 400")
-            return []
-        return filter_pickups(PICKUPS, TYPE_INTERVALS, interval, interval_title)
+            return CalendarData([], {})
+        return CalendarData(PICKUPS, TYPE_INTERVALS)
 
-    mock_client.get_pickups.side_effect = _get_pickups
+    mock_client.get_calendar.side_effect = _get_calendar
     mock_client.get_cities.return_value = {"new-city": "Perg"}
     mock_client.get_streets.return_value = {"new-street": "Aisthofen"}
     mock_client.get_house_numbers.return_value = {"new-house": "1", "x": "1a"}

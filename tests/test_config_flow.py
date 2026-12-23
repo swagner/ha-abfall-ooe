@@ -100,8 +100,32 @@ async def test_options_flow(hass: HomeAssistant, mock_client) -> None:
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
-    assert entry.options == {CONF_INTERVAL: "o4w", "interval_name": "4-wöchentlich"}
-    # The entry was reloaded and fetched with the new interval.
-    mock_client.get_pickups.assert_called_with(
-        entry.runtime_data.location, "o4w", "4-wöchentlich"
+    assert entry.options == {
+        CONF_INTERVAL: "o4w",
+        "interval_name": "4-wöchentlich",
+        "switch_time": "00:00:00",
+    }
+    # The entry was reloaded with the new interval.
+    assert {p.interval for p in entry.runtime_data.data if p.waste_type == "Restabfall"} == {
+        "4-wöchentlich"
+    }
+
+
+async def test_options_flow_without_intervals(hass: HomeAssistant, mock_client) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            "district": "10", "city": "93290", "street": "5662262",
+            "house_number": "97941052", CONF_INTERVAL: None, "intervals": {},
+        },
     )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert [str(key) for key in result["data_schema"].schema] == ["switch_time"]
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"switch_time": "12:00:00"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options == {"switch_time": "12:00:00"}
